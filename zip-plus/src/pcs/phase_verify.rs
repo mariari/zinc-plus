@@ -321,7 +321,7 @@ impl<Zt: ZipTypes, Lc: LinearCode<Zt>> ZipPlus<Zt, Lc> {
         } else {
             transcript.fs_transcript.get_challenges(num_rows)
         };
-        let combined_row: Vec<Zt::CombR> = transcript.read_const_many(row_len)?;
+        let combined_row: Vec<Zt::CombR> = transcript.read_const_many_bound(row_len)?;
 
         Ok(VerifyPreOpenReads {
             b,
