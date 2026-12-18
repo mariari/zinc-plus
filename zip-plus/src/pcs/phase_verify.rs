@@ -204,7 +204,7 @@ impl<Zt: ZipTypes, Lc: LinearCode<Zt>> ZipPlus<Zt, Lc> {
             transcript.fs_transcript.get_challenges(num_rows)
         };
 
-        let combined_row: Vec<Zt::CombR> = transcript.read_const_many(row_len)?;
+        let combined_row: Vec<Zt::CombR> = transcript.read_const_many_bound(row_len)?;
         let encoded_combined_row: Vec<Zt::CombR> = vp.linear_code.encode_wide(&combined_row);
 
         // Check 2: <w, q_1> == <s, b>
@@ -570,6 +570,32 @@ mod tests {
 
             assert!(result.is_ok(), "Verification failed: {result:?}");
         }
+    }
+
+    #[test]
+    fn column_openings_depend_on_the_combined_row() {
+        let (pp, comm, point_f, eval_f, mut honest) = setup_full_protocol::<F, N, K, M>(10);
+        let field_cfg = get_field_cfg::<Zt, F>(&mut honest.fs_transcript);
+        TestZip::sample_alphas(&mut honest.fs_transcript, comm.batch_size);
+        let mut altered = honest.clone();
+
+        let read_row = |transcript: &mut PcsVerifierTranscript| {
+            TestZip::verify_pre_open::<F, CHECKED>(
+                transcript, &pp, &comm, &field_cfg, &point_f, &eval_f,
+            )
+        };
+
+        read_row(&mut honest).expect("honest row is accepted");
+        let row_end = usize::try_from(honest.stream.position()).unwrap();
+        let last_entry = row_end - <Zt as ZipTypes>::CombR::NUM_BYTES;
+        altered.stream.get_mut()[last_entry] ^= 1;
+        assert!(read_row(&mut altered).is_err());
+
+        assert_ne!(
+            honest.squeeze_challenge_idx(1 << 30),
+            altered.squeeze_challenge_idx(1 << 30),
+            "the opened columns must depend on the combined row"
+        );
     }
 
     #[test]
