@@ -346,7 +346,7 @@ impl<Zt: ZipTypes, Lc: LinearCode<Zt>> ZipPlus<Zt, Lc> {
         };
 
         let pos_cr_start = stream_pos(transcript);
-        transcript.write_const_many(&combined_row)?;
+        transcript.write_const_many_bound(&combined_row)?;
         let pos_cr_end = stream_pos(transcript);
         if let Some(bd) = breakdown.as_deref_mut() {
             bd.combined_row
@@ -512,7 +512,7 @@ impl<Zt: ZipTypes, Lc: LinearCode<Zt>> ZipPlus<Zt, Lc> {
             combined
         };
 
-        transcript.write_const_many(&combined_row)?;
+        transcript.write_const_many_bound(&combined_row)?;
 
         Ok(eval)
     }

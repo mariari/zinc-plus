@@ -202,6 +202,21 @@ impl PcsProverTranscript {
         Ok(())
     }
 
+    /// Like [`Self::write_const_many`], but also absorbs the written bytes into
+    /// the Fiat-Shamir transcript. For prover messages that later challenges
+    /// must depend on.
+    pub fn write_const_many_bound<T: ConstTranscribable>(
+        &mut self,
+        vs: &[T],
+    ) -> Result<(), ZipError> {
+        let start = safe_cast!(self.stream.position(), u64, usize)?;
+        self.write_const_many(vs)?;
+        let end = safe_cast!(self.stream.position(), u64, usize)?;
+        self.fs_transcript
+            .absorb_slice(&self.stream.get_ref()[start..end]);
+        Ok(())
+    }
+
     fn write_usize(&mut self, value: usize) -> Result<(), ZipError> {
         let value_u64 = safe_cast!(value, usize, u64)?;
         self.write(&value_u64)
@@ -306,6 +321,20 @@ impl PcsVerifierTranscript {
                 .map(T::read_transcription_bytes_exact)
                 .collect_vec())
         })
+    }
+
+    /// Reads values written by [`PcsProverTranscript::write_const_many_bound`],
+    /// absorbing the same bytes.
+    pub fn read_const_many_bound<T: ConstTranscribable>(
+        &mut self,
+        n: usize,
+    ) -> Result<Vec<T>, ZipError> {
+        let start = safe_cast!(self.stream.position(), u64, usize)?;
+        let values = self.read_const_many(n)?;
+        let end = safe_cast!(self.stream.position(), u64, usize)?;
+        self.fs_transcript
+            .absorb_slice(&self.stream.get_ref()[start..end]);
+        Ok(values)
     }
 
     fn read_usize(&mut self) -> Result<usize, ZipError> {
